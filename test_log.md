@@ -136,9 +136,12 @@ Run: `node tests/test_ui.js` (Playwright Chromium 159, local static server).
 
 - Amplify Gen 2 backend (`amplify/`) against a real AWS account:
   TypeScript files follow the documented Gen 2 API (verified against
-  AWS docs search) but were NOT type-checked against the installed
-  `@aws-amplify/backend` package and NOT deployed — AWS login is
-  blocked (see docs/DEPLOY.md §0). Park step after the login is fixed.
+  AWS docs search) and parse cleanly (TypeScript 5.9.3 transpile check,
+  all 3 files SYNTAX OK), but were NOT type-checked against the
+  installed `@aws-amplify/backend` package (npm install stalled ~14 min
+  and was stopped — see PHASE2-EVAL.md) and NOT deployed — AWS login is
+  blocked (see docs/DEPLOY.md §0). Park step after the login is fixed;
+  loop 2 should finish the `tsc --noEmit` check first.
 - Cloud sync end-to-end (needs the deploy above).
 - Screen-reader pass (still open).
 - Agent Toolkit Amplify-skill proof (submission requirement unconfirmed).

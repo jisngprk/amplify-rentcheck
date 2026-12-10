@@ -8,6 +8,12 @@
   again if the idea changes. **This file closes loop 1.** Loop 2 is a
   separate instruction from the coordinator — different approaches, not
   a repeat of loop 1.
+- **Model rule (Park, 2026-12-11):** all development, planning, docs,
+  and competition work uses Astra (GPT-6-Astra) xhigh. Loop 1 was done
+  directly by this subagent with no Codex delegation; `~/.codex/config.toml`
+  was verified and left untouched (`model = "gpt-6-astra"`,
+  `model_reasoning_effort = "xhigh"`). Any Codex CLI handoff in loop 2+
+  must use that fixed config as-is.
 - **Hard bans kept:** no account creation, no submission, no payment,
   no push, no AWS deploy.
 
@@ -63,12 +69,17 @@
    Amplify-skill proof (submission requirement unconfirmed — evaluation
    §6 flagged it); demo-script timing (~2:45 realistic vs 2:30 planned);
    bare-`$` USD-vs-CAD ambiguity still unresolvable from the symbol alone.
-8. **TypeScript check status at loop-1 close:** `npm install
-   typescript@5.9 @aws-amplify/backend@1.25` was started in `/tmp`
-   (session proc_74af3bcea883) to run `tsc --noEmit` on `amplify/`, but
-   the install was still running after ~5 minutes. Loop 2 should finish
-   that check first — if `tsc` reports errors, fix the backend before
-   any deploy attempt.
+8. **TypeScript check status at loop-1 close:** a full `tsc --noEmit`
+   against the installed `@aws-amplify/backend` package was attempted
+   (`npm install typescript@5.9 @aws-amplify/backend@1.25` in
+   `/tmp/rc-tscheck`), but the install stayed unfinished after ~14
+   minutes (360 packages / 306 MB written, tree still mutating) and was
+   stopped. What WAS verified: all three backend files parse cleanly —
+   `transpileModule` with TypeScript 5.9.3 reports **SYNTAX OK** for
+   `amplify/backend.ts`, `amplify/auth/resource.ts`,
+   `amplify/data/resource.ts`. Full type-check against the installed
+   package is still pending for loop 2 (retry the install, then
+   `tsc --noEmit` on `amplify/`).
 
 ## Loop-2 candidates (for the coordinator — different approaches, not repeats)
 
