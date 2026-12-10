@@ -1,0 +1,24 @@
+# Amplify Hosting build spec (Gen 2).
+# Static frontend + Amplify Gen 2 backend (amplify/): the hosting build
+# runs pipeline-deploy, which deploys Auth + Data (AppSync + DynamoDB)
+# and writes amplify_outputs.json next to the site files. The frontend
+# then picks up cloud sync automatically (see amplify-client.js).
+# Manual zip deploy (no backend) also works: upload rentcheck.zip in
+# the Amplify console instead — see docs/DEPLOY.md.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --cache .npm --prefer-offline
+    build:
+      commands:
+        - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID
+  artifacts:
+    baseDirectory: .
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - .npm/**/*
+      - node_modules/**/*
