@@ -2,7 +2,7 @@
 
 **Category:** #daily-life-enhancement
 **Hackathon:** AWS Amplify "Amplify Your Ideas"
-**Live URL:** *(pending Amplify deploy — see docs/DEPLOY.md)*
+**Live URL:** https://main.d37pzsv876izzj.amplifyapp.com
 **Repo:** *(pending push to https://github.com/jisngprk/amplify-rentcheck — Park step, see docs/DEPLOY.md §4)*
 
 RentCheck is a static web app for a renter who found a listing online and has
