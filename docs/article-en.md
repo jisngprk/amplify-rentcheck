@@ -150,15 +150,28 @@ only the score summary, never the listing text. Third, I would widen the
 median data with a small, dated update process — the medians are a
 snapshot from late 2026, and a tool that claims to compare against the
 market should say how old its market is. The page now shows a "last
-updated: November 2026" date; the update process itself is still manual.
+updated: November 2026" date. In December the November figures were
+cross-checked against three newer sources; they disagreed with each
+other by up to $350 for Manhattan, so no median was changed and the
+cross-check is recorded in docs/DATA-REFRESH.md — changing a number on
+one source's say-so would be less honest than keeping the snapshot and
+showing its date. Fourth, I would add a second opinion: the deployed
+version re-scores the listing on a server with the same rules and says
+whether it agrees, and saved checks sync per user instead of through a
+shared key. Both are built now and off until deploy.
 
 The core check still needs no server. That is the point I would keep:
 the core tool is four static files, no dependencies, no network calls
 for the check itself, and it costs nothing to run. The optional backend
-is one Amplify Data table for saved checks, and it is off until
-deployed. A renter's safety check should not depend on an account, a
-subscription, or a backend staying up. It should be a page you can open,
-paste into, and trust because you can read every rule it used.
+is an Amplify Data table for saved checks, now owner-scoped so each
+user's saved checks belong to their account, plus a Lambda that
+re-scores a pasted listing on the server with the same rules and
+reports whether it agrees with the page. The rule score is the verdict
+on both sides; an optional Bedrock summary, off by default, can add a
+plain-language sentence and never changes the score. A renter's safety
+check should not depend on an account, a subscription, or a backend
+staying up. It should be a page you can open, paste into, and trust
+because you can read every rule it used.
 
 ## Cost to run
 
@@ -166,4 +179,6 @@ $0 for the core check. Static files only — no backend, no database, no
 third-party service, no API key. Hosting on Amplify Hosting or any static
 host is the only cost, and the free tier covers a site of this size. The
 optional Amplify Data backend for saved checks (AppSync + DynamoDB) also
-fits its free tier at demo scale.
+fits its free tier at demo scale, as does the verification Lambda; the
+optional Bedrock summary is off by default and costs nothing until it is
+turned on.

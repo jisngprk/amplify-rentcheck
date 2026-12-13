@@ -1,0 +1,1 @@
+{"dependencies":{"@aws-sdk/client-bedrock-runtime":"^3.1188.0"},"name":"verify-listing","private":true,"type":"commonjs","version":"1.0.0"}

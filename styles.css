@@ -53,8 +53,18 @@ textarea { resize: vertical; }
 .checks { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 .checks label { font-size: 15px; }
 .checks input { width: auto; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link { position: absolute; left: -999px; top: 0; background: #123f2e; color: #ffffff; padding: 10px 14px; font-weight: 700; z-index: 10; }
+.skip-link:focus { left: 8px; top: 8px; color: #ffffff; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #123f2e; outline-offset: 2px; }
 .result { border-top: 4px solid #123f2e; }
 .score-row { display: flex; gap: 18px; align-items: flex-start; }
+.score-dial { flex: none; }
+.dial-track { stroke: #e8e4da; }
+.dial-fill.verdict-fair { stroke: #123f2e; }
+.dial-fill.verdict-check { stroke: #b7791f; }
+.dial-fill.verdict-scam { stroke: #9c1f1f; }
+.dial-number { font-size: 30px; font-weight: 800; fill: #1a1a1a; }
 .score-number { font-size: 44px; font-weight: 800; margin: 0; line-height: 1; min-width: 130px; }
 .score-side { flex: 1; }
 .verdict { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
@@ -80,7 +90,11 @@ textarea { resize: vertical; }
 .questions input { width: auto; margin-right: 8px; }
 .negotiation { background: #f7f5f0; border: 1px solid #d9d4c9; padding: 14px; }
 .saved-list { list-style: none; margin: 0; padding: 0; }
+.auth-grid { grid-template-columns: 1fr 1fr; }
+#authPanel { border: 1px solid #d9d4c9; background: #f7f5f0; padding: 14px; margin-bottom: 14px; }
+#authPanel .field label { font-size: 14px; }
 .saved-list li { padding: 10px 0; border-bottom: 1px solid #e8e4da; }
+.saved-list li.hint { border-bottom: none; }
 .btn-small { padding: 4px 10px; font-size: 14px; margin: 0 0 0 8px; cursor: pointer; }
 .data-note { background: #ffffff; border: 1px solid #d9d4c9; padding: 18px 20px; margin-bottom: 20px; font-size: 15px; }
 .site-footer { border-top: 1px solid #d9d4c9; padding: 18px 0 28px; color: #555555; font-size: 14px; }
@@ -89,4 +103,5 @@ textarea { resize: vertical; }
   .site-header h1 { font-size: 25px; }
   .score-row { flex-direction: column; gap: 6px; }
   .score-number { font-size: 38px; }
+  .score-dial { width: 140px; height: 81px; }
 }

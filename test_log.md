@@ -145,3 +145,152 @@ Run: `node tests/test_ui.js` (Playwright Chromium 159, local static server).
 - Cloud sync end-to-end (needs the deploy above).
 - Screen-reader pass (still open).
 - Agent Toolkit Amplify-skill proof (submission requirement unconfirmed).
+
+---
+
+# Phase 2 — loop 2 of ≥3 (2026-12-11 ~02:25–03:05 KST)
+
+Run by: subagent (evaluation-loop fix). Detail: `PHASE2-EVAL.md` (LOOP 2).
+Loop-1 handover items attempted in order: tsc first, then A (Lambda/
+Bedrock), B (owner auth), C (deploy gates), D (visual/screen-reader),
+E (median freshness).
+
+## TypeScript check — PASS (loop-1 blocker closed)
+
+- Root cause found: loop 1's install stalled because **/tmp was 100%
+  full** (512 MB tmpfs). The sandbox moved to `~/workspace/.tscheck-sandbox`
+  (home disk, 132 GB free). Full install: typescript 5.9.3,
+  @aws-amplify/backend 1.25.1, @aws-sdk/client-bedrock-runtime 3.1188.0,
+  @types/node 24.19.5, aws-cdk-lib 2.278.0 (581 packages, ~21 min —
+  the CDK tree is the slow part, not a stall).
+- First run: 1 error only — `handler.ts(26,19): TS2580 Cannot find
+  name 'process'` (missing @types/node). Fix: `@types/node ^24.0.0`
+  added to `package.json` devDependencies.
+- Re-run: **`tsc --noEmit -p tsconfig.json` — 0 errors** across all 6
+  backend files (backend.ts, auth/resource.ts, data/resource.ts,
+  functions/verify-listing/resource.ts, handler.ts, scoring.ts).
+  Command: `npm run backend:typecheck` (needs `npm install` first).
+- Codex (Astra xhigh, pasted-code review — file access blocked by
+  missing codex-code-mode-host): **NO ISSUES FOUND** in the five API
+  patterns; 2 warnings, both addressed (Bedrock SDK availability →
+  verified by this tsc run; bedrock:InvokeModel permission → granted
+  in `amplify/backend.ts` via `addToRolePolicy`, foundation-model
+  ARNs only).
+
+## Logic tests — 24/24 PASS (unchanged)
+
+Run: `node tests/test_logic.js`. No scorer changes in loop 2, so no new
+logic tests; all 24 still pass. Scenario scores unchanged: 10 / 65 /
+100 / 65.
+
+## Server-parity tests — 5/5 PASS (new)
+
+Run: `node tests/test_server_parity.js`. Transpiles
+`amplify/functions/verify-listing/scoring.ts` and checks the Lambda
+scorer agrees with the browser scorer on all 4 demo scenarios
+(score + verdict + first-month total) and on empty input.
+
+## UI tests — 12/12 PASS (was 10/10, real headless Chromium)
+
+Run: `node tests/test_ui.js` (Playwright Chromium 159). New checks:
+score dial announces "Score 100 out of 100 — Fair deal" (role=img) and
+progressbar `aria-valuenow` matches (100, then 10 for the scam demo);
+auth panel + server re-check line stay hidden before deploy; skip link
+points to `#checkPanel`. All 10 loop-1 checks still pass.
+
+## Syntax checks — PASS
+
+- `node --check data.js && node --check app.js && node --check amplify-client.js` — pass
+
+## Word counts (recounted 2026-12-11)
+
+- `docs/article-en.md`: **2,030 words** (was 1,864 — loop-2 backend
+  paragraphs added).
+- `docs/demo-script.md`: **562 words** (was 543 — server re-check line
+  in the close).
+- `README.md`: 1,447 words.
+
+## Not tested in loop 2
+
+- Backend against a real AWS account / deploy (still Park-gated, AWS
+  login blocked — see docs/DEPLOY.md §0).
+- Cloud sync + sign-in + server re-check end-to-end (needs the deploy).
+- Real screen-reader run (NVDA/VoiceOver) — markup pass done (dial
+  role=img + aria-label, progressbar semantics, skip link,
+  focus-visible), but no assistive-technology run yet.
+- Bedrock summary end-to-end (needs deploy + BEDROCK_MODEL_ID +
+  model access; branch is inert without them by design).
+
+## Loop 3 (2026-12-11) — a11y audit, median re-verification, deploy-guide final check
+
+### Accessibility audit — 8/8 PASS (new: tests/test_a11y.js, axe-core 4.11)
+
+Run: `node tests/test_a11y.js` (Playwright Chromium + axe-core,
+WCAG 2.1 AA + best-practice tags). Audits the initial page, all 4 demo
+results, the populated saved list, and the 390px fair-deal result;
+plus a keyboard check (skip link is the first Tab stop and moves
+focus to #checkPanel). Zero critical/serious violations in any state.
+Two real defects found and fixed in this loop (see below); axe-core
+reports no moderate/minor violations either in the final run.
+Note: this is an automated audit, not a screen-reader run — the
+manual NVDA/VoiceOver procedure is docs/SCREEN-READER.md.
+
+### Fixes from the a11y audit
+
+- Empty saved list rendered `<p class="hint">` directly inside
+  `<ul id="savedList">` — invalid HTML, axe `list` rule (serious).
+  Fixed: `<li class="hint">` + `.saved-list li.hint` (no border).
+- Skip link did not move focus: `#checkPanel` had no `tabindex`,
+  so Enter on the skip link scrolled but left focus at the top.
+  Fixed: `tabindex="-1"` on the `<section id="checkPanel">`.
+  Codex review (Astra xhigh, pasted code): NO ISSUES.
+
+### Full suite — 49/49 PASS
+
+- `npm test`: logic 24/24 + server-parity 5/5 + UI 12/12 + a11y 8/8.
+- `tsc --noEmit` (sandbox, re-synced to current files): 0 errors,
+  6 backend files. Caution recorded: the first loop-3 tsc run used
+  the sandbox's stale loop-2 copy of amplify/ — re-synced with
+  `diff -r` and re-ran; future loops must re-sync before typechecking.
+- `node --check` data.js / app.js / amplify-client.js — pass.
+- Article 2,030 words, demo script 562 words (unchanged).
+- `rentcheck.zip` regenerated (37 files, was 32).
+
+### Median re-verification — NO CHANGE (docs/DATA-REFRESH.md)
+
+Second December pass, 5+ sources per city family, now with
+neighborhood-level London/Toronto figures. December data is still
+partial-month (Dec 1–10/11 MTD) everywhere. Manhattan $4,750–$5,395
+across sources; the two like-for-like active-listing medians
+(Buzzedin $4,975, EasyRental $4,750) agree within 5% with midpoint
+~$4,860 ≈ stored $4,900. Toronto liv.rent Dec corroborates all three
+stored values within ~3%; Islington matches Dwellio Dec exactly
+(£2,200). Camden is the weakest (asking sources spread £2,200–£2,550).
+No median changed; snapshot date stays November 2026 (honest).
+Next real refresh point: early January 2027, when complete December
+reports publish.
+
+### Deploy-guide final check (docs/DEPLOY.md §2 / §2b)
+
+- Found and fixed: §2 step 4 listed only two import-map specifiers
+  (`aws-amplify`, `aws-amplify/auth`); `amplify-client.js` also does
+  `import("aws-amplify/data")`, so cloud sync would have silently
+  stayed off. Step 4 now maps all three, with a copy-paste esm.sh
+  import map pinned to 6.22.0 (all three URLs verified to resolve
+  2026-12-11), plus a bundling alternative.
+- §2b re-checked line-by-line against handler.ts + app.js:
+  BEDROCK_MODEL_ID → lazy SDK import → ConverseCommand (maxTokens
+  200, temp 0.2) → aiSummary appended to the server re-check line;
+  failure → aiSummary null, query still returns the rule verdict.
+  IAM grant already in amplify/backend.ts.
+- Steps 5–6 and §2b step 3 remain unverified against a live backend
+  (Park-gated; AWS login still blocked).
+
+### Not tested in loop 3
+
+- Backend against a real AWS account / deploy (Park-gated).
+- Cloud sync + sign-in + server re-check end-to-end (needs deploy).
+- Real screen-reader run (NVDA/VoiceOver) — procedure documented in
+  docs/SCREEN-READER.md; needs a human + browser (Park step).
+- Bedrock summary end-to-end (needs deploy + BEDROCK_MODEL_ID +
+  model access).

@@ -81,27 +81,39 @@ network requests.
 
 ```bash
 node --check data.js && node --check app.js && node --check amplify-client.js
-node tests/test_logic.js   # 24 assertions: parser, all 4 scenario verdicts, edge cases
-node tests/test_ui.js      # 10 checks in real headless Chromium: 4 demos, currency
-                           # warning, save/compare, 390px overflow, zero console errors
-npm test                   # both suites
+node tests/test_logic.js         # 24 assertions: parser, all 4 scenario verdicts, edge cases
+node tests/test_server_parity.js # 5 checks: Lambda scorer agrees with the browser scorer
+node tests/test_ui.js            # 12 checks in real headless Chromium: 4 demos, currency
+                                 # warning, save/compare, score dial, 390px overflow,
+                                 # zero console errors, auth panel hidden pre-deploy
+npm test                         # all three suites
+npm run backend:typecheck        # tsc --noEmit on amplify/ (needs npm install first)
 ```
 
-Results are recorded in `test_log.md`. All 24 logic tests and all 10 UI
-tests pass. The UI suite needs the Playwright Chromium used by the
-evaluation (no install step in this repo — see tests/test_ui.js).
+Results are recorded in `test_log.md`. All 24 logic tests, all 5
+server-parity tests and all 12 UI tests pass. The UI suite needs the
+Playwright Chromium used by the evaluation (no install step in this
+repo — see tests/test_ui.js). The parity suite needs TypeScript
+(`npm install`, or the sandbox path in tests/test_server_parity.js).
 
 ## AWS services
 
-One real AWS service, Amplify Gen 2 **Data** (AppSync GraphQL API +
-DynamoDB table `SavedCheck`), defined in `amplify/`:
+Three real AWS services, all in `amplify/` (Gen 2):
 
-- `amplify/data/resource.ts` — the `SavedCheck` model (score summary
-  only: label, rent, deposit, fees, score, verdict, first-month total).
-- `amplify/auth/resource.ts` — Cognito email login, defined so the
-  model can move to owner-based rules later. The app needs no sign-in
-  today; saved checks use a public API key rule (demo-grade, no
-  personal data in the rows — see the comment in `resource.ts`).
+- **Data** (AppSync GraphQL API + DynamoDB table `SavedCheck`) —
+  `amplify/data/resource.ts`. Saved checks are **owner-scoped**
+  (`allow.owner()`): each user's saved checks belong to that user only.
+  Only the score summary is stored — never the listing text.
+- **Auth** (Cognito email sign-in) — `amplify/auth/resource.ts`.
+  Sign-in is required for cloud sync only; the check itself needs no
+  account. Frontend: `amplify-client.js` (`RentCheckAuth`: sign in /
+  sign up / confirm / sign out, all fail-closed when the cloud is off).
+- **Function** (Lambda) — `amplify/functions/verify-listing/`. The
+  `verifyListing` GraphQL query re-scores a pasted listing server-side
+  with the same rules as the browser (`scoring.ts`, parity-tested) and
+  reports whether it agrees; the browser score is the verdict. An
+  optional Bedrock summary runs only when `BEDROCK_MODEL_ID` is set
+  (see docs/DEPLOY.md §2b) and never changes the score.
 - `amplify-client.js` — frontend adapter. Activates only after deploy
   (see docs/DEPLOY.md §2 step 4); until then the app uses localStorage
   and makes zero network calls.
@@ -120,8 +132,9 @@ or full Gen 2 deploy (backend + cloud sync). Deadline:
 
 Neighborhood medians are **2026 estimates from public listings data** —
 median asking rents for 1-bedroom homes, rounded for readability. Last
-updated: **November 2026**. They are a comparison point, not a quote for
-any single home.
+updated: **November 2026** (re-verified 2026-12-11 against December
+2026 sources — no change; see docs/DATA-REFRESH.md). They are a
+comparison point, not a quote for any single home.
 
 - **New York:** StreetEasy median asking rents, October 2026, via Nessoo
   Report — Manhattan 1-bed $4,936; Brooklyn $3,500; Queens $2,900.
@@ -148,8 +161,10 @@ studio 0.85x, 1-bed 1.0x, 2-bed 1.35x, 3-bed 1.7x of the 1-bed median.
 **$0 for the core app.** Static files only. No backend, no database, no
 third-party service, no API key. Hosting on Amplify Hosting (or any
 static host) is the only cost, and the free tier covers a site of this
-size. The optional Amplify Data backend (AppSync + DynamoDB) also fits
-its free tier at demo scale; expected cost $0 during judging.
+size. The optional Amplify backend (Data + Auth + verify Lambda) also
+fits its free tier at demo scale; expected cost $0 during judging.
+The optional Bedrock summary is off by default and costs nothing until
+it is turned on.
 
 ## Files
 
@@ -160,14 +175,17 @@ its free tier at demo scale; expected cost $0 during judging.
 | `data.js` | Neighborhood medians, demo scenarios, rules |
 | `app.js` | Parser, scorer, rendering, questions, negotiation message, save/compare |
 | `amplify-client.js` | Optional cloud store (Amplify Data) — off until deployed |
-| `amplify/` | Gen 2 backend: `backend.ts`, `auth/resource.ts`, `data/resource.ts` |
+| `amplify/` | Gen 2 backend: `backend.ts`, `auth/resource.ts`, `data/resource.ts`, `functions/verify-listing/` (Lambda scorer + optional Bedrock summary) |
 | `amplify.yml` | Amplify Hosting build spec (Gen 2 pipeline deploy) |
 | `package.json` | Test scripts + Amplify dependency versions (not installed in repo) |
+| `tsconfig.json` | `tsc --noEmit` config for `amplify/` |
 | `tests/test_logic.js` | Node logic tests (24 assertions) |
-| `tests/test_ui.js` | Playwright UI tests (10 checks, real Chromium) |
+| `tests/test_server_parity.js` | Lambda-vs-browser scorer parity tests (5 checks) |
+| `tests/test_ui.js` | Playwright UI tests (12 checks, real Chromium) |
 | `test_log.md` | Test results |
 | `docs/article-en.md` | Write-up (500+ words, actual count in test_log.md) |
 | `docs/demo-script.md` | Under-3-minute demo script |
 | `docs/DEPLOY.md` | Deploy guide + Park steps (login blocker, repo, video, submission) |
+| `docs/DATA-REFRESH.md` | Median cross-check log + refresh process |
 | `LICENSE` | MIT |
 | `.gitignore` | Excludes secrets, keys, `.env`, `node_modules`, build output |

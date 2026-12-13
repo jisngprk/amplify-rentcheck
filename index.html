@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="skip-link" href="#checkPanel">Skip to the listing check</a>
 <header class="site-header">
   <div class="wrap">
     <p class="brand">RentCheck</p>
@@ -33,7 +34,7 @@
     <div class="scenario-row" id="scenarios"></div>
   </section>
 
-  <section class="panel" aria-label="Check a listing">
+  <section class="panel" id="checkPanel" tabindex="-1" aria-label="Check a listing">
     <h2>Check a listing</h2>
     <label class="field-label" for="listingText">Paste the listing text</label>
     <textarea id="listingText" rows="7" placeholder="Example: Bright 1 bedroom in Silver Lake. Rent $3,400/month. Security deposit $5,100. Admin fee $400. In-person viewing available on Saturday. Written lease provided."></textarea>
@@ -103,14 +104,20 @@
   <section class="panel result" id="result" style="display:none" aria-live="polite">
     <h2>Result</h2>
     <div class="score-row">
-      <p class="score-number" id="scoreNumber">—</p>
+      <svg class="score-dial" viewBox="0 0 160 92" width="160" height="92" role="img" id="scoreDial" aria-label="Score not checked yet">
+        <path class="dial-track" d="M 12 88 A 68 68 0 0 1 148 88" fill="none" stroke-width="12" stroke-linecap="round" />
+        <path class="dial-fill verdict-fair" id="dialFill" d="M 12 88 A 68 68 0 0 1 148 88" fill="none" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+        <text class="dial-number" id="dialNumber" x="80" y="78" text-anchor="middle">—</text>
+      </svg>
       <div class="score-side">
         <p class="verdict" id="verdict">—</p>
         <p class="summary" id="summaryLine"></p>
       </div>
     </div>
-    <div class="score-bar"><div class="score-bar-fill" id="scoreBar" style="width:0%"></div></div>
+    <div class="score-bar" role="progressbar" aria-label="Fairness score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scoreBarWrap"><div class="score-bar-fill" id="scoreBar" style="width:0%"></div></div>
     <p class="scale-note">0–39: Likely scam — walk away &nbsp;·&nbsp; 40–69: Check carefully &nbsp;·&nbsp; 70–100: Fair deal</p>
+    <p class="hint" id="serverCheck" aria-live="polite" style="display:none"></p>
+    <p class="score-number visually-hidden" id="scoreNumber" aria-hidden="true">—</p>
 
     <h3>Why this score — every point explained</h3>
     <ul class="flags" id="flagsList"></ul>
@@ -134,6 +141,32 @@
   <section class="panel" aria-label="Saved checks">
     <h2>Saved checks — compare flats side by side</h2>
     <p class="hint" id="cloudStatus">Saved on this device only — nothing leaves your browser.</p>
+    <div id="authPanel" style="display:none">
+      <p class="hint">Cloud sync needs a free account (email sign-in). Your saved checks are private to your account.</p>
+      <div class="form-grid auth-grid">
+        <div class="field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn btn-secondary" id="signInBtn">Sign in</button>
+        <button type="button" class="btn btn-ghost" id="signUpBtn">Create account</button>
+        <button type="button" class="btn btn-ghost" id="signOutBtn" style="display:none">Sign out</button>
+      </div>
+      <div class="row" id="confirmRow" style="display:none">
+        <div class="field">
+          <label for="confirmCode">Confirmation code (sent to your email)</label>
+          <input id="confirmCode" type="text" inputmode="numeric" placeholder="6-digit code">
+        </div>
+        <button type="button" class="btn btn-secondary" id="confirmBtn">Confirm account</button>
+      </div>
+      <p class="note" id="authNote" aria-live="polite"></p>
+    </div>
     <ul class="saved-list" id="savedList"></ul>
     <div class="row">
       <button type="button" class="btn btn-ghost" id="clearSavedBtn" style="display:none">Clear saved checks</button>

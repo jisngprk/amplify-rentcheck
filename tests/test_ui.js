@@ -2,6 +2,8 @@
 // Run with: node tests/test_ui.js
 // Serves the project dir on localhost, clicks the 4 demo scenarios,
 // checks the currency warning, and exercises save/compare (localStorage).
+// Also checks the score dial / progressbar semantics, and that the auth
+// panel and server re-check stay hidden before deploy.
 // No AWS, no network beyond localhost. Exit 0 = all pass.
 const assert = require("assert");
 const http = require("http");
@@ -106,6 +108,24 @@ function serve() {
       await page.getByRole("button", { name: "Fair deal" }).click();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(overflow <= 0, "horizontal overflow: " + overflow + "px");
+    });
+
+    await check("score dial announces the score (role=img, progressbar value matches)", async () => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(base, { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Fair deal" }).click();
+      assert.strictEqual(await page.locator("#scoreDial").getAttribute("aria-label"), "Score 100 out of 100 — Fair deal");
+      assert.strictEqual(await page.locator("#scoreBarWrap").getAttribute("aria-valuenow"), "100");
+      assert.strictEqual(await page.locator("#dialNumber").textContent(), "100");
+      await page.getByRole("button", { name: "Too good to be true" }).click();
+      assert.strictEqual(await page.locator("#scoreDial").getAttribute("aria-label"), "Score 10 out of 100 — Likely scam — walk away");
+      assert.strictEqual(await page.locator("#scoreBarWrap").getAttribute("aria-valuenow"), "10");
+    });
+
+    await check("auth panel and server re-check stay hidden before deploy (local only)", async () => {
+      assert.strictEqual(await page.locator("#authPanel").isVisible(), false, "auth panel must be hidden pre-deploy");
+      assert.strictEqual(await page.locator("#serverCheck").isVisible(), false, "server re-check line must be hidden pre-deploy");
+      assert.strictEqual(await page.locator(".skip-link").getAttribute("href"), "#checkPanel");
     });
 
     console.log("\nAll " + passed + " UI tests passed.");

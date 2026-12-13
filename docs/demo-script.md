@@ -67,7 +67,8 @@ a check to compare flats side by side — it stays on this device."
 "RentCheck: paste a listing, check it in under a minute, decide with the
 numbers in front of you. It costs $0 to run — four static files at its
 core. The medians are 2026 estimates from public listings data, listed in the README, and the
-page says so. Thank you."
+page says so. On the deployed version, a server re-checks the same listing
+with the same rules and says whether it agrees. Thank you."
 
 ## If something goes wrong live
 

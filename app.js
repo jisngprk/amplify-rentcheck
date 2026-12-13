@@ -399,6 +399,19 @@
     var r = el("result");
     var verdictClass = result.score >= 70 ? "verdict-fair" : (result.score >= 40 ? "verdict-check" : "verdict-scam");
     el("scoreNumber").textContent = result.score + "/100";
+    // Score dial (visual hook): semicircle gauge + number, announced to
+    // screen readers via aria-label. #scoreNumber stays as a hidden
+    // text hook for the automated tests.
+    var dial = el("scoreDial");
+    var dialFill = el("dialFill");
+    if (dial && dialFill) {
+      dialFill.setAttribute("stroke-dashoffset", String(100 - result.score));
+      dialFill.setAttribute("class", "dial-fill " + verdictClass);
+      dial.setAttribute("aria-label", "Score " + result.score + " out of 100 — " + result.verdict);
+      el("dialNumber").textContent = String(result.score);
+    }
+    var barWrap = el("scoreBarWrap");
+    if (barWrap) barWrap.setAttribute("aria-valuenow", String(result.score));
     el("scoreBar").style.width = result.score + "%";
     el("scoreBar").className = "score-bar-fill " + verdictClass;
     var v = el("verdict");
@@ -431,6 +444,26 @@
     }
     r.style.display = "block";
     r.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Server re-check (cloud only): the deployed Lambda re-scores the
+    // same text with the same rules. The browser score is the verdict;
+    // this line only reports whether the server agrees. Local store has
+    // no verify() — the line stays hidden.
+    var serverEl = el("serverCheck");
+    if (serverEl) {
+      if (store && typeof store.verify === "function") {
+        serverEl.style.display = "block";
+        serverEl.textContent = "Checking with the server…";
+        store.verify(el("listingText").value || "", input.neighborhoodId).then(function (sv) {
+          if (!sv) { serverEl.style.display = "none"; return; }
+          var agree = sv.score === result.score;
+          serverEl.textContent = "Server re-check: " + sv.score + "/100 — " + sv.verdict +
+            (agree ? " (agrees with this page)." : " (differs from this page's " + result.score + "/100 — the page score stands).") +
+            (sv.aiSummary ? " " + sv.aiSummary : "");
+        }).catch(function () { serverEl.style.display = "none"; });
+      } else {
+        serverEl.style.display = "none";
+      }
+    }
   }
 
   // store.list()/add()/remove()/clear() may be sync (localStorage) or
@@ -447,7 +480,7 @@
     var listEl = el("savedList");
     if (!listEl) return;
     if (!rows.length) {
-      listEl.innerHTML = '<p class="hint">No saved checks yet. Check a listing, then save it to compare flats side by side.</p>';
+      listEl.innerHTML = '<li class="hint">No saved checks yet. Check a listing, then save it to compare flats side by side.</li>';
     } else {
       listEl.innerHTML = rows.map(function (r) {
         return "<li>" + esc(r.label) + " — <strong>" + r.score + "/100 · " + esc(r.verdict) + "</strong> · rent " + moneySym(r.symbol, r.rent) + " · first month " + moneySym(r.symbol, r.firstMonth) + ' <button type="button" class="btn-ghost btn-small" data-remove="' + esc(r.id) + '">Remove</button></li>';
@@ -461,6 +494,66 @@
     }
     var clearBtn = el("clearSavedBtn");
     if (clearBtn) clearBtn.style.display = rows.length ? "" : "none";
+  }
+
+  // Sign-in panel (shown only after the cloud store activates).
+  // Saved checks are owner-scoped, so cloud sync needs a signed-in
+  // user; the check itself never does. All auth calls fail closed.
+  function wireAuth() {
+    var Auth = root.RentCheckAuth;
+    var panel = el("authPanel");
+    if (!Auth || !panel) return;
+    panel.style.display = "block";
+    var note = el("authNote");
+    function setNote(t) { if (note) note.textContent = t || ""; }
+    function refreshUser() {
+      Auth.currentUser().then(function (u) {
+        if (u.ok) {
+          setNote("Signed in as " + u.email + ". Saved checks sync to your account.");
+          el("signOutBtn").style.display = "";
+        } else {
+          setNote("Sign in to sync saved checks across devices.");
+          el("signOutBtn").style.display = "none";
+        }
+      });
+    }
+    function creds() {
+      return { email: el("authEmail").value.trim(), password: el("authPassword").value };
+    }
+    el("signInBtn").addEventListener("click", function () {
+      var c = creds();
+      if (!c.email || !c.password) { setNote("Enter your email and password first."); return; }
+      Auth.signIn(c.email, c.password).then(function (r) {
+        if (r.ok) { setNote("Signed in."); renderSaved(); refreshUser(); }
+        else setNote("Sign-in failed: " + r.reason);
+      });
+    });
+    el("signUpBtn").addEventListener("click", function () {
+      var c = creds();
+      if (!c.email || !c.password) { setNote("Enter an email and a password first."); return; }
+      Auth.signUp(c.email, c.password).then(function (r) {
+        if (r.ok && r.needsConfirm) {
+          el("confirmRow").style.display = "";
+          setNote("Account created — enter the confirmation code sent to your email.");
+        } else if (r.ok) { setNote("Account created — you can sign in now."); }
+        else setNote("Sign-up failed: " + r.reason);
+      });
+    });
+    el("confirmBtn").addEventListener("click", function () {
+      var c = creds();
+      var code = el("confirmCode").value.trim();
+      if (!code) { setNote("Enter the confirmation code first."); return; }
+      Auth.confirmSignUp(c.email, code).then(function (r) {
+        if (r.ok) {
+          el("confirmRow").style.display = "none";
+          setNote("Confirmed — you can sign in now.");
+        } else setNote("Confirmation failed: " + r.reason);
+      });
+    });
+    el("signOutBtn").addEventListener("click", function () {
+      Auth.signOut().then(function () { setNote("Signed out. Saved checks stay on this device."); renderSaved(); refreshUser(); });
+    });
+    refreshUser();
   }
 
   function setCloudStatus(text) {
@@ -521,6 +614,7 @@
           store = cloud;
           setCloudStatus("Cloud sync on — saved checks stored in Amplify Data (DynamoDB). Only the score summary is stored, never the listing text.");
           renderSaved();
+          wireAuth();
         }
       }).catch(function () { /* stay on the local store */ });
     }
